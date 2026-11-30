@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Compare JSON documents, inspect their structure, and build an inferred JSON Schema in your browser.">
+  <title>JSON Schema &amp; Diff Comparator</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="JSON Comparator home">
+        <span class="brand-mark" aria-hidden="true">{ }</span>
+        <span>JSON <strong>Workbench</strong></span>
+      </a>
+      <div class="topbar-meta">
+        <span class="local-dot" aria-hidden="true"></span>
+        <span>Runs locally in your browser</span>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">DEVELOPER UTILITY <span> / </span> JSON TOOLS</p>
+          <h1>JSON Schema <span>&amp;</span><br class="mobile-break"> Diff Comparator</h1>
+          <p class="hero-description">Compare two JSON documents, catch invalid syntax, and inspect the structure of your data — all in one place.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="button button-primary" id="compare-button" type="button">
+            <span aria-hidden="true">⇄</span> Compare documents
+          </button>
+          <button class="button button-quiet" id="reset-button" type="button">Reset workspace</button>
+        </div>
+      </section>
+
+      <section class="editors-section" aria-label="JSON editors">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">01 / INPUT</p>
+            <h2>Source documents</h2>
+          </div>
+          <p class="section-hint">Paste or edit JSON in either pane, then compare.</p>
+        </div>
+
+        <div class="editor-grid">
+          <article class="editor-card" data-editor-card="original">
+            <div class="editor-heading">
+              <div class="editor-title-wrap">
+                <span class="editor-index">A</span>
+                <div>
+                  <h3>Original JSON</h3>
+                  <p class="editor-subtitle">Baseline document</p>
+                </div>
+              </div>
+              <span class="validation-badge validation-idle" id="original-validation">Not checked</span>
+            </div>
+            <div class="editor-toolbar" role="toolbar" aria-label="Original JSON tools">
+              <button class="tool-button" type="button" data-action="format" data-target="original">Format</button>
+              <button class="tool-button" type="button" data-action="minify" data-target="original">Minify</button>
+              <button class="tool-button tool-button-sample" type="button" data-action="sample" data-target="original">Load sample</button>
+              <button class="tool-button tool-button-clear" type="button" data-action="clear" data-target="original">Clear</button>
+            </div>
+            <label class="sr-only" for="original-json">Original JSON document</label>
+            <textarea id="original-json" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="original-message"></textarea>
+            <div class="editor-footer">
+              <p id="original-message" class="editor-message" aria-live="polite">Ready for input</p>
+              <button class="copy-button" type="button" data-action="copy-json" data-target="original" title="Copy original JSON">Copy JSON <span aria-hidden="true">↗</span></button>
+            </div>
+          </article>
+
+          <article class="editor-card" data-editor-card="modified">
+            <div class="editor-heading">
+              <div class="editor-title-wrap">
+                <span class="editor-index editor-index-modified">B</span>
+                <div>
+                  <h3>Modified JSON</h3>
+                  <p class="editor-subtitle">Updated document</p>
+                </div>
+              </div>
+              <span class="validation-badge validation-idle" id="modified-validation">Not checked</span>
+            </div>
+            <div class="editor-toolbar" role="toolbar" aria-label="Modified JSON tools">
+              <button class="tool-button" type="button" data-action="format" data-target="modified">Format</button>
+              <button class="tool-button" type="button" data-action="minify" data-target="modified">Minify</button>
+              <button class="tool-button tool-button-sample" type="button" data-action="sample" data-target="modified">Load sample</button>
+              <button class="tool-button tool-button-clear" type="button" data-action="clear" data-target="modified">Clear</button>
+            </div>
+            <label class="sr-only" for="modified-json">Modified JSON document</label>
+            <textarea id="modified-json" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="modified-message"></textarea>
+            <div class="editor-footer">
+              <p id="modified-message" class="editor-message" aria-live="polite">Ready for input</p>
+              <button class="copy-button" type="button" data-action="copy-json" data-target="modified" title="Copy modified JSON">Copy JSON <span aria-hidden="true">↗</span></button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="results-section" id="diff-section" aria-label="Comparison results">
+        <div class="section-heading results-heading">
+          <div>
+            <p class="section-kicker">02 / COMPARISON</p>
+            <h2>Difference report</h2>
+          </div>
+          <div class="result-actions">
+            <span id="comparison-status" class="comparison-status">Waiting for comparison</span>
+            <button class="button button-outline button-small" id="copy-diff-button" type="button" disabled>Copy report <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+
+        <div class="stat-grid" aria-live="polite">
+          <div class="stat-card stat-added">
+            <span class="stat-label">Added</span>
+            <strong id="added-count">—</strong>
+            <span class="stat-caption">New paths</span>
+          </div>
+          <div class="stat-card stat-removed">
+            <span class="stat-label">Removed</span>
+            <strong id="removed-count">—</strong>
+            <span class="stat-caption">Missing paths</span>
+          </div>
+          <div class="stat-card stat-changed">
+            <span class="stat-label">Modified</span>
+            <strong id="changed-count">—</strong>
+            <span class="stat-caption">Changed values</span>
+          </div>
+          <div class="stat-card stat-unchanged">
+            <span class="stat-label">Unchanged</span>
+            <strong id="unchanged-count">—</strong>
+            <span class="stat-caption">Matching values</span>
+          </div>
+        </div>
+
+        <div class="diff-panel">
+          <div class="diff-toolbar">
+            <div class="diff-toolbar-title">
+              <h3>Change list</h3>
+              <span id="diff-total" class="count-chip">0 items</span>
+            </div>
+            <div class="diff-controls">
+              <label class="sr-only" for="diff-filter">Filter differences</label>
+              <select id="diff-filter" class="select-control">
+                <option value="all">All changes</option>
+                <option value="added">Added</option>
+                <option value="removed">Removed</option>
+                <option value="changed">Modified</option>
+              </select>
+              <label class="search-box" for="diff-search">
+                <span aria-hidden="true">⌕</span>
+                <input id="diff-search" type="search" placeholder="Find a path or value" autocomplete="off">
+              </label>
+            </div>
+          </div>
+          <div id="diff-list" class="diff-list" aria-live="polite">
+            <div class="empty-state">
+              <span class="empty-icon" aria-hidden="true">⇄</span>
+              <strong>No comparison yet</strong>
+              <p>Load or paste two JSON documents and select <b>Compare documents</b>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="inspector-section" id="inspector-section" aria-label="Structure and schema inspector">
+        <div class="section-heading inspector-heading">
+          <div>
+            <p class="section-kicker">03 / INSPECTOR</p>
+            <h2>Structure &amp; field inspector</h2>
+          </div>
+          <div class="inspector-actions">
+            <div class="segmented-control" role="group" aria-label="Choose document to inspect">
+              <button class="segment-button is-active" type="button" data-inspect="original" aria-pressed="true">Original</button>
+              <button class="segment-button" type="button" data-inspect="modified" aria-pressed="false">Modified</button>
+            </div>
+            <button class="button button-outline button-small" id="copy-schema-button" type="button" disabled>Copy schema <span aria-hidden="true">↗</span></button>
+          </div>
+        </div>
+
+        <div id="inspector-content" class="inspector-content">
+          <div class="inspector-placeholder">
+            <span class="empty-icon" aria-hidden="true">⌘</span>
+            <strong>Structure report will appear here</strong>
+            <p>Compare valid JSON documents to inspect paths, inferred types, and a JSON Schema draft.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="usage-note">
+        <span class="usage-icon" aria-hidden="true">i</span>
+        <div>
+          <strong>Usage note</strong>
+          <p>Object keys are matched by name. Array items are compared by index, so inserting an item near the beginning can make later indexes appear modified. The schema is inferred from the selected document; fields observed in an object are marked as required in that inferred snapshot.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>JSON Workbench</span>
+      <span>Static · Browser-based · No upload required</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
